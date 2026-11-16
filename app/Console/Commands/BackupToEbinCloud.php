@@ -50,7 +50,7 @@ class BackupToEbinCloud extends Command
         try {
             $pdo = new PDO('sqlite:'.$dbPath);
             $pdo->exec('PRAGMA busy_timeout = 10000');
-            $pdo->exec('VACUUM INTO '.json_encode($tmpSqlite, JSON_THROW_ON_ERROR));
+            $pdo->exec('VACUUM INTO '.$pdo->quote($tmpSqlite));
             unset($pdo);
 
             $rawBytes = (string) file_get_contents($tmpSqlite);
