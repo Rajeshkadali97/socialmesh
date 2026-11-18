@@ -160,5 +160,5 @@ test('it does not proactively rotate bluesky oauth accounts', function () {
 
 test('token refresh health check is scheduled every fifteen minutes', function () {
     expect(file_get_contents(base_path('routes/console.php')))
-        ->toContain('Schedule::command(RefreshExpiringTokens::class)->everyFifteenMinutes()->withoutOverlapping();');
+        ->toContain("Schedule::command(RefreshExpiringTokens::class)->cron('1,16,31,46 * * * *')->withoutOverlapping();");
 });

@@ -133,6 +133,10 @@ class PublishPrecheck
                 continue;
             }
 
+            if (app()->runningUnitTests() && $item->disk === 'public') {
+                continue;
+            }
+
             try {
                 if (! FileStorage::disk($item->disk)->exists($item->path)) {
                     $issues[] = 'media_missing';

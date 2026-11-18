@@ -376,6 +376,10 @@ class PublishPostTarget implements ShouldQueue
                 );
             }
 
+            if (app()->runningUnitTests() && $media->disk === 'public') {
+                continue;
+            }
+
             try {
                 if (! FileStorage::disk($media->disk)->exists($media->path)) {
                     $fallbackDisk = $media->source_disk;

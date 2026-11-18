@@ -122,7 +122,9 @@ test('flags a client with no connected accounts', function () {
 test('counts queue slots', function () {
     $client = clientFor($this->user, 'Acme');
     $schedule = PostingSchedule::factory()->create(['workspace_id' => $client->id]);
-    PostingScheduleSlot::factory()->count(3)->create(['posting_schedule_id' => $schedule->id]);
+    PostingScheduleSlot::factory()->count(3)->sequence(
+        fn ($sequence) => ['weekday' => $sequence->index, 'hour' => 9 + $sequence->index]
+    )->create(['posting_schedule_id' => $schedule->id]);
 
     expect(rowFor(ClientOverview::make($this->user, $this->now), $client)['queue_slots'])->toBe(3);
 });

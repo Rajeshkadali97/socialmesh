@@ -61,7 +61,7 @@ class PruneAbandonedUploads extends Command
             ->get();
 
         foreach ($orphans as $orphan) {
-            $orphan->delete(); // model's deleting hook removes the underlying file(s)
+            $orphan->forceDelete(); // model's deleting hook removes the underlying file(s)
         }
 
         if ($orphans->isNotEmpty()) {

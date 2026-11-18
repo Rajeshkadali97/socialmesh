@@ -46,7 +46,7 @@ class ConversationMediaController extends Controller
         abort_unless($media->workspace_id === $conversation->workspace_id, 404);
         abort_unless($media->direct_message_id === null, 404);
 
-        $media->delete();
+        $media->forceDelete();
 
         return response()->json(['deleted' => true]);
     }
