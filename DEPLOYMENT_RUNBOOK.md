@@ -72,7 +72,7 @@ Edit `/opt/apps/socialmesh/.env` and populate:
 - `TUNNEL_TOKEN=<Cloudflare Zero Trust Tunnel Token>`
 - `FILESYSTEM_DISK=r2` (or `public` if using local volume + Google Drive archive)
 - `R2_*` and `GOOGLE_DRIVE_*` credentials
-- `FACEBOOK_*` and `THREADS_*` OAuth credentials
+- `FACEBOOK_*`, `THREADS_*`, `LINKEDIN_*`, and `X_*` OAuth credentials
 
 ### Step 3: Configure Cloudflare Zero Trust Tunnel
 
