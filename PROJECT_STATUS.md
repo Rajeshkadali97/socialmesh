@@ -45,4 +45,6 @@ All work from commit `5720c73295a11da655d02f623b6fcf0618ba0898` has been preserv
 
 ### C. Shared VPS Deployment & Backup Readiness
 - Updated `docker-compose.production.yaml`, `docker-compose.tunnel.yaml`, `.env.example.prod`, and `docker/backup.sh` for strict container/volume/network isolation (`socialmesh` project, `socialmesh-app`, `socialmesh-cloudflared`, `socialmesh_storage`, `socialmesh_sqlite`, `socialmesh_net`, `mem_limit: 1g`, `cpus: 1.0`, `QUEUE_WORKER_COUNT=1`, `INERTIA_SSR_ENABLED=false`, target domain `https://socialmesh.ebintech.in`).
+- Documented and configured `LINKEDIN_*` and `X_*` OAuth environment passthroughs in `docker-compose.production.yaml`, `.env.example.prod`, and `DEPLOYMENT_RUNBOOK.md`.
+- Fixed SQLite `VACUUM INTO` command escaping in `BackupToEbinCloud` to use compliant single-quoted string literals.
 - Verified and deployed on live VPS target `138.252.100.181` (`server-2vf78k`, Ubuntu 24.04.5 LTS, migrated from `138.252.100.129`) with **Ebin Cloud** (`ebin_cloud` disk -> `http://ebin-cloud-app:3000/api/v1/storage/*`) as primary persistent storage and backup destination. RK Enterprises Inventory (`/opt/rk-inventory/deploy`) and Ebin Cloud (`/opt/ebin-cloud`) remain healthy and isolated.
