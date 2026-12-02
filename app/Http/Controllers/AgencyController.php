@@ -158,14 +158,14 @@ class AgencyController extends Controller
             ->count();
 
         $metricsRow = PostTargetMetric::query()
-            ->whereHas('postTarget.post', fn ($q) => $q->whereIn('workspace_id', $scopedIds))
-            ->selectRaw('SUM(impressions) as impressions, SUM(likes) as likes, SUM(comments) as comments, SUM(shares) as shares')
+            ->whereHas('target.post', fn ($q) => $q->whereIn('workspace_id', $scopedIds))
+            ->selectRaw('SUM(impressions) as impressions, SUM(likes) as likes, SUM(comments) as comments, SUM(reposts) as shares')
             ->first();
 
         $clientComparison = $clients->map(function (Workspace $w): array {
             $published = Post::query()->where('workspace_id', $w->id)->where('status', PostStatus::Published)->count();
             $m = PostTargetMetric::query()
-                ->whereHas('postTarget.post', fn ($q) => $q->where('workspace_id', $w->id))
+                ->whereHas('target.post', fn ($q) => $q->where('workspace_id', $w->id))
                 ->selectRaw('SUM(impressions) as impressions, SUM(likes) as likes, SUM(comments) as comments')
                 ->first();
 

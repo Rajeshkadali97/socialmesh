@@ -75,3 +75,17 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('inertia login authenticates and persists session on subsequent request', function () {
+    $user = User::factory()->create();
+
+    $response = $this->withHeaders(['X-Inertia' => 'true'])->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('dashboard', absolute: false));
+
+    $this->flushHeaders()->get(route('dashboard'))->assertOk();
+});
