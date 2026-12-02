@@ -39,4 +39,5 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Output digest
-        run: echo "Image digest: ${{ steps.build.outputs.digest }}"
+        run: |
+          echo "Image digest: ${{ steps.build.outputs.digest }}"
