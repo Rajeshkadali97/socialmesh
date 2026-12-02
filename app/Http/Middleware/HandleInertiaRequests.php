@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Platform;
 use App\Enums\ReplyStatus;
 use App\Enums\SocialProvider;
+use App\Enums\WorkspaceRole;
 use App\Models\AccountSet;
 use App\Models\ConnectedAccount;
 use App\Models\Conversation;
@@ -206,6 +207,7 @@ class HandleInertiaRequests extends Middleware
                 'all' => [],
                 'current' => null,
                 'canCreateWorkspaces' => $canCreate,
+                'canAccessAgency' => false,
             ];
         }
 
@@ -237,11 +239,17 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
+        $canAccessAgency = $memberships->contains(
+            fn (WorkspaceMembership $m): bool => $m->workspace->parent_workspace_id === null
+                && in_array($m->role, [WorkspaceRole::Owner, WorkspaceRole::Admin], true),
+        );
+
         return [
             'enabled' => $enabled,
             'all' => $all,
             'current' => $current,
             'canCreateWorkspaces' => $canCreate,
+            'canAccessAgency' => $canAccessAgency,
         ];
     }
 

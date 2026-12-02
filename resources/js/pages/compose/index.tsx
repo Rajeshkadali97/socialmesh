@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import Composer from '@/components/compose/composer';
 import { PostPageActions } from '@/components/posts/post-page-actions';
 import { PublishedPostView } from '@/components/posts/published-post-view';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, PenLine } from '@/components/ui/icons';
 import { usePostStatusPoll } from '@/hooks/compose/use-post-status-poll';
@@ -12,12 +13,15 @@ import { index as postsRoute } from '@/routes/posts';
 import type { ComposePageProps } from '@/types/compose';
 
 export default function ComposePage({
+    client,
     post,
     accounts,
     sets,
     limits,
     savedMentions,
-}: ComposePageProps) {
+}: ComposePageProps & {
+    client?: { id: string; name: string; logo: string | null } | null;
+}) {
     const { features } = usePage().props;
     const title = firstLineTitle(post?.segments ?? ['']);
     const isPublished = Boolean(
@@ -41,7 +45,7 @@ export default function ComposePage({
                         Posts
                     </Button>
                     <div className="h-4 w-px bg-border" aria-hidden />
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                         <PenLine
                             className="size-3.5 shrink-0 text-muted-foreground"
                             aria-hidden
@@ -49,6 +53,11 @@ export default function ComposePage({
                         <span className="truncate text-[13px] font-medium tracking-tight">
                             {title || 'Untitled draft'}
                         </span>
+                        {client && (
+                            <Badge variant="secondary" className="shrink-0 text-xs">
+                                Client: {client.name}
+                            </Badge>
+                        )}
                     </div>
                     {post && <PostPageActions post={post} />}
                 </div>

@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FilterTabs } from '@/components/common/filter-tabs';
@@ -147,14 +147,19 @@ export default function ClientsIndex({ clients }: Props) {
             <Head title="Clients" />
 
             <div className="mx-auto w-full max-w-5xl space-y-5 px-4 pt-6 pb-16 sm:px-6">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-[22px] leading-tight font-semibold tracking-tight">
-                        Clients
-                    </h1>
-                    <p className="text-[13px] text-muted-foreground">
-                        Every workspace you manage, with what needs your
-                        attention first.
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1">
+                        <h1 className="text-[22px] leading-tight font-semibold tracking-tight">
+                            Clients
+                        </h1>
+                        <p className="text-[13px] text-muted-foreground">
+                            Every workspace you manage, with what needs your
+                            attention first.
+                        </p>
+                    </div>
+                    <Button render={<Link href="/clients/create" />}>
+                        Onboard client
+                    </Button>
                 </div>
 
                 <FilterTabs

@@ -22,6 +22,7 @@ use Override;
 use Stripe\Subscription as StripeSubscription;
 
 #[Fillable([
+    'parent_workspace_id',
     'name',
     'slug',
     'logo',
@@ -135,6 +136,26 @@ class Workspace extends Model
     /**
      * @return BelongsTo<User, $this>
      */
+    public function parentWorkspace(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_workspace_id');
+    }
+
+    public function childWorkspaces(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_workspace_id');
+    }
+
+    public function clientProfile(): HasOne
+    {
+        return $this->hasOne(ClientProfile::class);
+    }
+
+    public function campaigns(): HasMany
+    {
+        return $this->hasMany(Campaign::class);
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

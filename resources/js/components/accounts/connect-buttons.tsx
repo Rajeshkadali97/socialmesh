@@ -507,7 +507,8 @@ export function metaConnectLabel(capabilities: Capability[]): string {
  * OAuth redirect. Bluesky is handled separately — it opens a dialog, not a link.
  */
 function connectHref(capability: Capability): string {
-    return capability.platform === 'facebook'
+    return capability.platform === 'facebook' ||
+        capability.platform === 'instagram'
         ? MetaConnectionController.redirect.url()
         : OAuthConnectionController.redirect.url({
               platform: capability.platform,
@@ -528,8 +529,7 @@ export function ConnectButtons({
     const [blueskyOpen, setBlueskyOpen] = useState(false);
     const [discordOpen, setDiscordOpen] = useState(false);
 
-    // Instagram connects through the Facebook (Meta) entry, so it isn't its own row.
-    const platforms = capabilities.filter((c) => c.platform !== 'instagram');
+    const platforms = capabilities;
 
     return (
         <>
@@ -556,10 +556,7 @@ export function ConnectButtons({
                             return null;
                         }
 
-                        const label =
-                            capability.platform === 'facebook'
-                                ? metaConnectLabel(capabilities)
-                                : capability.label;
+                        const label = capability.label;
 
                         // Discord authenticates via a pasted webhook URL dialog.
                         if (capability.supportsWebhook) {

@@ -5,6 +5,7 @@ use App\Console\Commands\DispatchDueMessageFetches;
 use App\Console\Commands\DispatchDuePosts;
 use App\Console\Commands\DispatchDueReplyFetches;
 use App\Console\Commands\DispatchDueReposts;
+use App\Console\Commands\MonitorAccountHealth;
 use App\Console\Commands\PollNativePosts;
 use App\Console\Commands\PruneAbandonedUploads;
 use App\Console\Commands\PruneMcpBindings;
@@ -53,3 +54,5 @@ Schedule::command(PruneUsageEvents::class)->dailyAt('02:20');
 if (! config('subscriptions.enabled')) {
     Schedule::command(RefreshCommunityStats::class)->daily()->withoutOverlapping();
 }
+
+Schedule::command(MonitorAccountHealth::class)->everyFifteenMinutes()->withoutOverlapping();

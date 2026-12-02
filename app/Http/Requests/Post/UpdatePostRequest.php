@@ -23,7 +23,10 @@ class UpdatePostRequest extends FormRequest
      */
     public function rules(): array
     {
+        $workspaceId = $this->user()?->current_workspace_id;
+
         return [
+            'campaign_id' => ['nullable', 'uuid', Rule::exists('campaigns', 'id')->where('workspace_id', $workspaceId)],
             'base_text' => ['sometimes', 'nullable', 'string'],
             'segments' => ['present', 'array'],
             'segments.*' => ['nullable', 'string'],
@@ -36,9 +39,9 @@ class UpdatePostRequest extends FormRequest
             'destination.kind' => ['required', Rule::in(['all', 'none', 'set', 'account', 'accounts'])],
             'destination.id' => ['nullable', 'string', 'required_if:destination.kind,set,account'],
             'destination.ids' => ['array', 'required_if:destination.kind,accounts'],
-            'destination.ids.*' => ['string'],
+            'destination.ids.*' => ['string', Rule::exists('connected_accounts', 'id')->where('workspace_id', $workspaceId)],
             'targets' => ['array'],
-            'targets.*.connected_account_id' => ['required', 'string'],
+            'targets.*.connected_account_id' => ['required', 'string', Rule::exists('connected_accounts', 'id')->where('workspace_id', $workspaceId)],
             'targets.*.auto_split' => ['boolean'],
             'targets.*.format' => ['nullable', Rule::enum(PostFormat::class)],
             'targets.*.content_override' => ['nullable', 'array'],

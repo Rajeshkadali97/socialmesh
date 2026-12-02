@@ -37,6 +37,7 @@ use Override;
  */
 #[Fillable([
     'workspace_id',
+    'campaign_id',
     'account_set_id',
     'campaign',
     'author_id',
@@ -91,6 +92,11 @@ class Post extends Model
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
+    }
+
+    public function campaignRecord(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class, 'campaign_id');
     }
 
     /**

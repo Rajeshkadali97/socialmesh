@@ -213,8 +213,6 @@ COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
 # and is gitignored, so it exists only in the assets stage — copy it explicitly.
 COPY --from=assets --chown=www-data:www-data /app/public/emoji ./public/emoji
 COPY --from=assets --chown=www-data:www-data /app/bootstrap/ssr ./bootstrap/ssr
-# node_modules needed for the SSR runtime when toggled on
-COPY --from=assets --chown=www-data:www-data /app/node_modules ./node_modules
 
 # Directory for the optional SQLite database (lives on a named volume at runtime)
 RUN mkdir -p database/sqlite && chown -R www-data:www-data database/sqlite

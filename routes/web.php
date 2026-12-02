@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\AgencyController;
+use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientOverviewController;
 use App\Http\Controllers\CommandSearchController;
 use App\Http\Controllers\DashboardController;
@@ -31,7 +34,22 @@ Route::post('/share/{token}/decision', [PublicShareDecisionController::class, 's
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('agency/overview', [AgencyController::class, 'overview'])->name('agency.overview');
+    Route::get('agency/calendar', [AgencyController::class, 'calendar'])->name('agency.calendar');
+    Route::get('agency/analytics', [AgencyController::class, 'analytics'])->name('agency.analytics');
+
+    Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
+    Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
+    Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
+    Route::put('campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
+    Route::post('campaigns/{campaign}/archive', [CampaignController::class, 'archive'])->name('campaigns.archive');
+
     Route::get('clients', [ClientOverviewController::class, 'index'])->name('clients.index');
+    Route::get('clients/create', [ClientController::class, 'create'])->name('clients.create');
+    Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
+    Route::get('clients/{workspace}', [ClientController::class, 'show'])->name('clients.show');
+    Route::post('clients/{workspace}/accounts/assign', [ClientController::class, 'assignAccount'])->name('clients.accounts.assign');
+    Route::post('clients/{workspace}/archive', [ClientController::class, 'archive'])->name('clients.archive');
     Route::post('workspace-mentions', [WorkspaceMentionController::class, 'store'])->name('workspace-mentions.store');
     Route::delete('workspace-mentions/{workspaceMention}', [WorkspaceMentionController::class, 'destroy'])->name('workspace-mentions.destroy');
 

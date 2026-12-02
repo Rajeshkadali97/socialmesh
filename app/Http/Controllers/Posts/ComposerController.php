@@ -9,6 +9,7 @@ use App\Enums\PostTargetStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\WorkspaceMentionController;
 use App\Models\AccountSet;
+use App\Models\Campaign;
 use App\Models\ConnectedAccount;
 use App\Models\Post;
 use App\Models\WorkspaceMention;
@@ -54,7 +55,21 @@ class ComposerController extends Controller
                 'connected_account_ids' => $set->accounts->pluck('id')->all(),
             ])->all();
 
+        $workspace = $request->user()->currentWorkspace()->first();
+
         return Inertia::render('compose/index', [
+            'client' => $workspace ? [
+                'id' => $workspace->id,
+                'name' => $workspace->name,
+                'logo' => $workspace->logo,
+            ] : null,
+            'campaigns' => $workspace
+                ? Campaign::query()
+                    ->where('workspace_id', $workspace->id)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'status'])
+                    ->all()
+                : [],
             'post' => PostView::make($post->load(['targets.account', 'targets.placements', 'media'])),
             'accounts' => $accounts,
             'sets' => $sets,

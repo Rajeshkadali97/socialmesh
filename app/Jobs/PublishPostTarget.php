@@ -21,6 +21,7 @@ use App\Notifications\AccountNeedsAttentionNotification;
 use App\Notifications\PostPublishedNotification;
 use App\Notifications\PublishFailedNotification;
 use App\Services\Billing\WorkspaceSubscriptionGate;
+use App\Services\Publishing\AccountProtectionGuard;
 use App\Services\Publishing\BackoffSchedule;
 use App\Services\Publishing\PostStatusRollup;
 use App\Services\Publishing\PublishConnectorRegistry;
@@ -77,9 +78,11 @@ class PublishPostTarget implements ShouldQueue
         BackoffSchedule $backoff,
         ?WorkspaceSubscriptionGate $subscriptions = null,
         ?InstanceSettings $settings = null,
+        ?AccountProtectionGuard $protection = null,
     ): void {
         $subscriptions ??= app(WorkspaceSubscriptionGate::class);
         $settings ??= app(InstanceSettings::class);
+        $protection ??= app(AccountProtectionGuard::class);
         $target = $this->target->fresh() ?? $this->target;
         $this->target = $target;
 
@@ -115,6 +118,35 @@ class PublishPostTarget implements ShouldQueue
             return;
         }
 
+        $accountModel = $target->account()->first();
+        if ($accountModel !== null) {
+            $guard = $protection->canPublish($accountModel);
+            if (! $guard['allowed']) {
+                if ($guard['retry_after_seconds'] !== null) {
+                    $target->forceFill([
+                        'error_kind' => 'rate_limited',
+                        'error_message' => $guard['reason'],
+                        'next_attempt_at' => Date::now()->addSeconds($guard['retry_after_seconds']),
+                    ])->save();
+
+                    $this->release($guard['retry_after_seconds']);
+
+                    return;
+                }
+
+                $target->forceFill([
+                    'status' => PostTargetStatus::Skipped->value,
+                    'error_kind' => 'account_paused',
+                    'error_message' => $guard['reason'],
+                    'next_attempt_at' => null,
+                ])->save();
+
+                $rollup->recompute($target->post()->firstOrFail());
+
+                return;
+            }
+        }
+
         $attempt = DB::transaction(function () use ($target): PostTargetAttempt {
             $target->forceFill([
                 'status' => PostTargetStatus::Publishing->value,
@@ -135,7 +167,21 @@ class PublishPostTarget implements ShouldQueue
 
         $account = $target->account()->firstOrFail();
 
-        $workspace = $target->post()->firstOrFail()->workspace()->firstOrFail();
+        $post = $target->post()->firstOrFail();
+        if ($post->workspace_id !== $account->workspace_id) {
+            $target->forceFill([
+                'status' => PostTargetStatus::Failed->value,
+                'error_kind' => null,
+                'error_message' => 'Destination account does not belong to this client workspace.',
+                'next_attempt_at' => null,
+            ])->save();
+
+            $rollup->recompute($post);
+
+            return;
+        }
+
+        $workspace = $post->workspace()->firstOrFail();
 
         if (! $subscriptions->canPublish($workspace)) {
             $result = PublishResult::failure(
@@ -393,6 +439,8 @@ class PublishPostTarget implements ShouldQueue
                     );
                 }
             } catch (Throwable $e) {
+                $protection->handlePublishingException($account, $e);
+
                 return PublishResult::failure(
                     ErrorKind::ServerError,
                     'Cloud media storage check failed: '.$e->getMessage(),

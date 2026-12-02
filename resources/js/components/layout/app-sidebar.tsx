@@ -88,9 +88,17 @@ const instanceSettingsIcons: Record<InstanceSettingsNavKey, IconComponent> = {
     admins: Shield,
 };
 
+const agencyNavItems: NavItem[] = [
+    { title: 'Agency Overview', href: '/agency/overview', icon: LayoutGrid },
+    { title: 'Clients', href: clientsRoute(), icon: Users },
+    { title: 'Agency Calendar', href: '/agency/calendar', icon: CalendarDays },
+    { title: 'Campaigns', href: '/campaigns', icon: ListChecks },
+    { title: 'Agency Analytics', href: '/agency/analytics', icon: ChartColumn },
+];
+
 const postsNavItems: NavItem[] = [
-    { title: 'Clients', href: clientsRoute(), icon: LayoutGrid },
     { title: 'Posts', href: postsRoute(), icon: Inbox },
+    { title: 'Campaigns', href: '/campaigns', icon: ListChecks },
     { title: 'Media', href: '/media', icon: Image },
     { title: 'Calendar', href: calendarRoute(), icon: CalendarDays },
     {
@@ -98,7 +106,7 @@ const postsNavItems: NavItem[] = [
         href: PostingScheduleController.show(),
         icon: ListChecks,
     },
-    { title: 'Accounts', href: accountsRoute(), icon: Share2 },
+    { title: 'Client Channels', href: accountsRoute(), icon: Share2 },
     { title: 'Engagement', href: engagementRoute(), icon: MessageCircle },
     { title: 'Messages', href: messagesRoute(), icon: MessageSquare },
 ];
@@ -194,6 +202,33 @@ export function AppSidebar() {
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
+
+                {Boolean(
+                    (workspaces as { canAccessAgency?: boolean })
+                        .canAccessAgency,
+                ) && (
+                    <SidebarGroup>
+                        <SidebarGroupLabel>Agency</SidebarGroupLabel>
+                        <SidebarGroupContent>
+                            <SidebarMenu>
+                                {agencyNavItems.map((item) => (
+                                    <SidebarMenuItem key={item.title}>
+                                        <SidebarMenuButton
+                                            isActive={isCurrentOrParentUrl(
+                                                item.href,
+                                            )}
+                                            render={<Link href={item.href} />}
+                                            tooltip={{ children: item.title }}
+                                        >
+                                            {item.icon && <item.icon />}
+                                            <span>{item.title}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                ))}
+                            </SidebarMenu>
+                        </SidebarGroupContent>
+                    </SidebarGroup>
+                )}
 
                 <SidebarGroup>
                     <SidebarGroupLabel>Posts</SidebarGroupLabel>
