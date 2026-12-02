@@ -34,7 +34,7 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/socialmesh:candidate-phase5
+          tags: ghcr.io/rajeshkadali97/socialmesh:candidate-phase5
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
