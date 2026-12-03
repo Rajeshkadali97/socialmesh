@@ -98,7 +98,6 @@ const agencyNavItems: NavItem[] = [
 
 const postsNavItems: NavItem[] = [
     { title: 'Posts', href: postsRoute(), icon: Inbox },
-    { title: 'Campaigns', href: '/campaigns', icon: ListChecks },
     { title: 'Media', href: '/media', icon: Image },
     { title: 'Calendar', href: calendarRoute(), icon: CalendarDays },
     {

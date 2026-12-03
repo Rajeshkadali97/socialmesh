@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AgencyHeader } from '@/components/agency/agency-header';
+import { StatStrip } from '@/components/agency/stat-strip';
 
 type Props = {
     summary: {
@@ -23,7 +24,7 @@ type Props = {
 };
 
 function fmt(value: number | null): string {
-    return value === null ? 'Unavailable' : value.toLocaleString();
+    return value === null ? '—' : value.toLocaleString();
 }
 
 export default function AgencyAnalytics({
@@ -36,85 +37,84 @@ export default function AgencyAnalytics({
         <>
             <Head title="Agency Analytics" />
             <div className="mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-16 sm:px-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Agency Analytics
-                    </h1>
-                    <select
-                        value={selectedClientId}
-                        onChange={(e) =>
-                            router.get(
-                                '/agency/analytics',
-                                { client_id: e.target.value },
-                                { preserveState: true },
-                            )
-                        }
-                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                    >
-                        <option value="">All clients</option>
-                        {clients.map((c) => (
-                            <option key={c.id} value={c.id}>
-                                {c.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                <AgencyHeader
+                    eyebrow="Performance & Reporting"
+                    title="Agency Analytics"
+                    description="Aggregated metrics from stored platform snapshots. Em-dash (—) indicates no captured metrics yet."
+                    actions={
+                        <select
+                            value={selectedClientId}
+                            onChange={(e) =>
+                                router.get(
+                                    '/agency/analytics',
+                                    { client_id: e.target.value },
+                                    { preserveState: true },
+                                )
+                            }
+                            className="h-9 rounded-md border border-border bg-card px-3 text-xs"
+                        >
+                            <option value="">All clients</option>
+                            {clients.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.name}
+                                </option>
+                            ))}
+                        </select>
+                    }
+                />
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                    {[
-                        ['Published posts', summary.published_count],
-                        ['Impressions', fmt(summary.impressions)],
-                        ['Likes', fmt(summary.likes)],
-                        ['Comments', fmt(summary.comments)],
-                        ['Shares', fmt(summary.shares)],
-                    ].map(([label, value]) => (
-                        <Card key={String(label)}>
-                            <CardContent className="pt-4">
-                                <p className="text-xs text-muted-foreground">
-                                    {label}
-                                </p>
-                                <p className="mt-1 text-xl font-semibold tabular-nums">
-                                    {value}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
+                <StatStrip
+                    items={[
+                        { label: 'Published posts', value: summary.published_count },
+                        { label: 'Impressions', value: fmt(summary.impressions) },
+                        { label: 'Likes', value: fmt(summary.likes) },
+                        { label: 'Comments', value: fmt(summary.comments) },
+                        { label: 'Reposts / Shares', value: fmt(summary.shares) },
+                    ]}
+                />
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">
+                <section className="overflow-hidden rounded-xl border border-border/80 bg-card">
+                    <div className="border-b border-border/70 px-4 py-3">
+                        <h2 className="text-sm font-semibold">
                             Client performance comparison
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
+                        </h2>
+                    </div>
+
+                    {clientComparison.length === 0 ? (
+                        <div className="px-6 py-12 text-center">
+                            <p className="text-sm font-medium">No client workspaces yet</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Onboard clients and publish posts to compare performance here.
+                            </p>
+                        </div>
+                    ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead>
-                                    <tr className="border-b text-left text-xs text-muted-foreground">
-                                        <th className="py-2 pr-4">Client</th>
-                                        <th className="py-2 pr-4">Published</th>
-                                        <th className="py-2 pr-4">Impressions</th>
-                                        <th className="py-2 pr-4">Likes</th>
-                                        <th className="py-2">Comments</th>
+                                    <tr className="border-b border-border/70 bg-muted/30 text-left text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+                                        <th className="px-4 py-2.5">Client</th>
+                                        <th className="px-4 py-2.5 text-right">Published</th>
+                                        <th className="px-4 py-2.5 text-right">Impressions</th>
+                                        <th className="px-4 py-2.5 text-right">Likes</th>
+                                        <th className="px-4 py-2.5 text-right">Comments</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y">
+                                <tbody className="divide-y divide-border/60">
                                     {clientComparison.map((row) => (
-                                        <tr key={row.id}>
-                                            <td className="py-2.5 pr-4 font-medium">
+                                        <tr key={row.id} className="transition-colors hover:bg-muted/30">
+                                            <td className="px-4 py-3 font-medium">
                                                 {row.name}
                                             </td>
-                                            <td className="py-2.5 pr-4 tabular-nums">
+                                            <td className="px-4 py-3 text-right tabular-nums">
                                                 {row.published_count}
                                             </td>
-                                            <td className="py-2.5 pr-4 tabular-nums">
+                                            <td className="px-4 py-3 text-right tabular-nums">
                                                 {fmt(row.impressions)}
                                             </td>
-                                            <td className="py-2.5 pr-4 tabular-nums">
+                                            <td className="px-4 py-3 text-right tabular-nums">
                                                 {fmt(row.likes)}
                                             </td>
-                                            <td className="py-2.5 tabular-nums">
+                                            <td className="px-4 py-3 text-right tabular-nums">
                                                 {fmt(row.comments)}
                                             </td>
                                         </tr>
@@ -122,8 +122,8 @@ export default function AgencyAnalytics({
                                 </tbody>
                             </table>
                         </div>
-                    </CardContent>
-                </Card>
+                    )}
+                </section>
             </div>
         </>
     );

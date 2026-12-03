@@ -507,12 +507,17 @@ export function metaConnectLabel(capabilities: Capability[]): string {
  * OAuth redirect. Bluesky is handled separately — it opens a dialog, not a link.
  */
 function connectHref(capability: Capability): string {
-    return capability.platform === 'facebook' ||
-        capability.platform === 'instagram'
-        ? MetaConnectionController.redirect.url()
-        : OAuthConnectionController.redirect.url({
-              platform: capability.platform,
-          });
+    if (capability.platform === 'facebook') {
+        return MetaConnectionController.redirect.url();
+    }
+
+    if (capability.platform === 'instagram') {
+        return '/accounts/connect/instagram';
+    }
+
+    return OAuthConnectionController.redirect.url({
+        platform: capability.platform,
+    });
 }
 
 /**

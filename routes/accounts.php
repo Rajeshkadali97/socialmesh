@@ -6,6 +6,7 @@ use App\Http\Controllers\ConnectedAccounts\BlueskyConnectionController;
 use App\Http\Controllers\ConnectedAccounts\BlueskyOAuthController;
 use App\Http\Controllers\ConnectedAccounts\ConnectedAccountController;
 use App\Http\Controllers\ConnectedAccounts\DiscordConnectionController;
+use App\Http\Controllers\ConnectedAccounts\InstagramOAuthController;
 use App\Http\Controllers\ConnectedAccounts\LinkedInPageConnectionController;
 use App\Http\Controllers\ConnectedAccounts\MetaConnectionController;
 use App\Http\Controllers\ConnectedAccounts\OAuthConnectionController;
@@ -62,6 +63,14 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('accounts/connect/meta', [MetaConnectionController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('accounts.meta.store');
+
+    Route::get('accounts/connect/instagram', [InstagramOAuthController::class, 'redirect'])
+        ->middleware('throttle:10,1')
+        ->name('accounts.instagram.redirect');
+
+    Route::get('accounts/callback/instagram', [InstagramOAuthController::class, 'callback'])
+        ->middleware('throttle:10,1')
+        ->name('accounts.instagram.callback');
 
     // Same registration-order requirement as the Meta routes above: this must
     // come before the generic `{platform}` wildcard route.
