@@ -134,3 +134,13 @@ test('InstagramMetricsConnector uses graph.instagram.com for instagram_oauth acc
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://graph.instagram.com/')
         && ! str_contains($request->url(), 'graph.facebook.com'));
 });
+
+test('Platform::Instagram reports configured when only direct instagram credentials exist', function () {
+    config()->set('services.facebook.client_id', null);
+    config()->set('services.facebook.client_secret', null);
+    config()->set('services.instagram.client_id', 'ig-only-id');
+    config()->set('services.instagram.client_secret', 'ig-only-secret');
+
+    expect(Platform::Instagram->isConfigured())->toBeTrue();
+    expect(Platform::Facebook->isConfigured())->toBeFalse();
+});

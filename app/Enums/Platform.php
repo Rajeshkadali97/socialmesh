@@ -224,6 +224,12 @@ enum Platform: string
             return true;
         }
 
+        if ($this === self::Instagram
+            && filled(config('services.instagram.client_id'))
+            && filled(config('services.instagram.client_secret'))) {
+            return true;
+        }
+
         $key = $this->configKey();
 
         // filled() so a blank value in .env isn't treated as configured.
