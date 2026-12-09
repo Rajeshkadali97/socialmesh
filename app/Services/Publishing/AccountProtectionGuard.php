@@ -22,7 +22,7 @@ class AccountProtectionGuard
      *
      * @return array{allowed: bool, reason: ?string, retry_after_seconds: ?int}
      */
-    public function canPublish(ConnectedAccount $account): array
+    public function canPublish(ConnectedAccount $account, ?PostTarget $target = null): array
     {
         if (! config('protection.enabled', true)) {
             return ['allowed' => true, 'reason' => null, 'retry_after_seconds' => null];
@@ -37,8 +37,9 @@ class AccountProtectionGuard
         }
 
         $pausedUntil = $this->pausedUntilTimestamp($account);
-        if ($pausedUntil !== null && $pausedUntil > Date::now()->timestamp) {
-            $retryAfter = $pausedUntil - Date::now()->timestamp;
+        $nowTimestamp = Date::now()->getTimestamp();
+        if ($pausedUntil !== null && $pausedUntil > $nowTimestamp) {
+            $retryAfter = $pausedUntil - $nowTimestamp;
 
             return [
                 'allowed' => false,
@@ -62,7 +63,7 @@ class AccountProtectionGuard
         if ($minCooldown > 0) {
             $lastPublishedAt = $this->lastPublishedAt($account);
             if ($lastPublishedAt !== null) {
-                $elapsed = Date::now()->timestamp - $lastPublishedAt;
+                $elapsed = $nowTimestamp - $lastPublishedAt;
                 if ($elapsed < $minCooldown) {
                     return [
                         'allowed' => false,
@@ -71,6 +72,14 @@ class AccountProtectionGuard
                     ];
                 }
             }
+        }
+
+        if ($target !== null && $this->hasRecentDuplicateCaption($account, $target)) {
+            return [
+                'allowed' => false,
+                'reason' => "Duplicate caption blocked on {$account->platform->label()} to prevent automated spam flags.",
+                'retry_after_seconds' => null,
+            ];
         }
 
         return ['allowed' => true, 'reason' => null, 'retry_after_seconds' => null];
@@ -169,7 +178,7 @@ class AccountProtectionGuard
             ->latest('updated_at')
             ->value('updated_at');
 
-        return $timestamp !== null ? Date::parse($timestamp)->timestamp : null;
+        return $timestamp !== null ? Date::parse($timestamp)->getTimestamp() : null;
     }
 
     private function pausedUntilTimestamp(ConnectedAccount $account): ?int
@@ -177,5 +186,37 @@ class AccountProtectionGuard
         $value = Cache::get(self::PAUSE_CACHE_PREFIX.$account->id);
 
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    private function hasRecentDuplicateCaption(ConnectedAccount $account, PostTarget $target): bool
+    {
+        $windowSeconds = (int) config('protection.duplicate_caption_window_seconds', 86400);
+        if ($windowSeconds <= 0) {
+            return false;
+        }
+
+        $caption = $this->normalizedTargetCaption($target);
+        if ($caption === '') {
+            return false;
+        }
+
+        return PostTarget::query()
+            ->where('connected_account_id', $account->id)
+            ->where('id', '!=', $target->id)
+            ->where('status', PostTargetStatus::Published)
+            ->where('updated_at', '>=', Date::now()->subSeconds($windowSeconds))
+            ->with('post:id,base_text')
+            ->get(['id', 'post_id', 'sections', 'updated_at'])
+            ->contains(fn (PostTarget $recent): bool => $this->normalizedTargetCaption($recent) === $caption);
+    }
+
+    private function normalizedTargetCaption(PostTarget $target): string
+    {
+        $sections = $target->sections ?? [];
+        $text = $sections !== []
+            ? implode("\n", $sections)
+            : $target->post->base_text;
+
+        return mb_strtolower(trim($text));
     }
 }

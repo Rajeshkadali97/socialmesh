@@ -15,6 +15,7 @@ use App\Models\WorkspaceMembership;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,9 +26,30 @@ class AgencyController extends Controller
         $clients = $this->authorizedClientWorkspaces($request);
         $clientIds = $clients->pluck('id');
 
+        $accountsByWorkspace = ConnectedAccount::query()
+            ->whereIn('workspace_id', $clientIds)
+            ->get(['id', 'workspace_id', 'platform', 'status'])
+            ->groupBy('workspace_id');
+
+        $postCountsByWorkspace = [];
+        Post::query()
+            ->select('workspace_id', 'status', DB::raw('COUNT(*) as aggregate'))
+            ->whereIn('workspace_id', $clientIds)
+            ->whereIn('status', [
+                PostStatus::Published->value,
+                PostStatus::Scheduled->value,
+                PostStatus::Failed->value,
+            ])
+            ->groupBy('workspace_id', 'status')
+            ->get()
+            ->each(function (Post $row) use (&$postCountsByWorkspace): void {
+                $statusKey = $row->status->value;
+                $postCountsByWorkspace[$row->workspace_id][$statusKey] = (int) $row->getAttribute('aggregate');
+            });
+
         $portfolio = [
             'active_clients' => $clients->filter(fn (Workspace $w): bool => ($w->clientProfile?->status ?? 'active') === 'active')->count(),
-            'connected_accounts' => ConnectedAccount::query()->whereIn('workspace_id', $clientIds)->count(),
+            'connected_accounts' => $accountsByWorkspace->flatten(1)->count(),
             'published_this_month' => Post::query()
                 ->whereIn('workspace_id', $clientIds)
                 ->where('status', PostStatus::Published)
@@ -47,10 +69,9 @@ class AgencyController extends Controller
                 ->count(),
         ];
 
-        $clientRows = $clients->map(function (Workspace $workspace): array {
-            $accounts = ConnectedAccount::query()
-                ->where('workspace_id', $workspace->id)
-                ->get(['id', 'platform', 'status']);
+        $clientRows = $clients->map(function (Workspace $workspace) use ($accountsByWorkspace, $postCountsByWorkspace): array {
+            $accounts = $accountsByWorkspace->get($workspace->id, collect());
+            $counts = $postCountsByWorkspace[$workspace->id] ?? [];
 
             return [
                 'id' => $workspace->id,
@@ -59,9 +80,9 @@ class AgencyController extends Controller
                 'status' => $workspace->clientProfile?->status ?? 'active',
                 'platforms' => $accounts->pluck('platform')->map(fn ($p) => $p->value)->unique()->values()->all(),
                 'needs_attention_accounts' => $accounts->where('status', ConnectedAccountStatus::NeedsAttention)->count(),
-                'published_count' => Post::query()->where('workspace_id', $workspace->id)->where('status', PostStatus::Published)->count(),
-                'scheduled_count' => Post::query()->where('workspace_id', $workspace->id)->where('status', PostStatus::Scheduled)->count(),
-                'failed_count' => Post::query()->where('workspace_id', $workspace->id)->where('status', PostStatus::Failed)->count(),
+                'published_count' => $counts[PostStatus::Published->value] ?? 0,
+                'scheduled_count' => $counts[PostStatus::Scheduled->value] ?? 0,
+                'failed_count' => $counts[PostStatus::Failed->value] ?? 0,
             ];
         })->values()->all();
 

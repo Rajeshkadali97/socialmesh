@@ -104,10 +104,26 @@ export default function ClientShow({
                     description={subtitle || 'Dedicated client workspace'}
                     actions={
                         <>
-                            <Button variant="outline" size="sm" render={<Link href="/clients" />}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                render={<Link href="/clients" />}
+                            >
                                 All clients
                             </Button>
-                            <Button size="sm" onClick={() => switchWorkspace(client.id)}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                render={
+                                    <Link href={`/clients/${client.id}/edit`} />
+                                }
+                            >
+                                Edit details
+                            </Button>
+                            <Button
+                                size="sm"
+                                onClick={() => switchWorkspace(client.id)}
+                            >
                                 Switch into workspace
                             </Button>
                         </>
@@ -144,10 +160,11 @@ export default function ClientShow({
                             </Button>
                         </div>
 
-                        <div className="p-4 space-y-4">
+                        <div className="space-y-4 p-4">
                             {accounts.length === 0 ? (
                                 <p className="text-xs text-muted-foreground">
-                                    No social channels assigned to this client yet.
+                                    No social channels assigned to this client
+                                    yet.
                                 </p>
                             ) : (
                                 <ul className="divide-y divide-border/60 rounded-lg border border-border/70">
@@ -165,10 +182,16 @@ export default function ClientShow({
                                                 </span>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-1.5">
-                                                <Badge variant="outline" className="text-[11px]">
+                                                <Badge
+                                                    variant="outline"
+                                                    className="text-[11px]"
+                                                >
                                                     {account.platform_label}
                                                 </Badge>
-                                                <Badge variant="secondary" className="text-[11px] capitalize">
+                                                <Badge
+                                                    variant="secondary"
+                                                    className="text-[11px] capitalize"
+                                                >
                                                     {account.status}
                                                 </Badge>
                                             </div>
@@ -191,8 +214,11 @@ export default function ClientShow({
                                     >
                                         {assignableAccounts.map((acc) => (
                                             <option key={acc.id} value={acc.id}>
-                                                {acc.platform_label} — {acc.display_name} (in{' '}
-                                                {acc.current_workspace_name ?? 'Unknown'})
+                                                {acc.platform_label} —{' '}
+                                                {acc.display_name} (in{' '}
+                                                {acc.current_workspace_name ??
+                                                    'Unknown'}
+                                                )
                                             </option>
                                         ))}
                                     </select>
@@ -239,7 +265,10 @@ export default function ClientShow({
                                             >
                                                 {campaign.name}
                                             </Link>
-                                            <Badge variant="secondary" className="text-[11px] capitalize">
+                                            <Badge
+                                                variant="secondary"
+                                                className="text-[11px] capitalize"
+                                            >
                                                 {campaign.status}
                                             </Badge>
                                         </li>

@@ -18,6 +18,8 @@ return [
 
     'danger_pause_seconds' => (int) env('ACCOUNT_PROTECTION_DANGER_PAUSE_SECONDS', 3600),
 
+    'duplicate_caption_window_seconds' => (int) env('ACCOUNT_PROTECTION_DUPLICATE_CAPTION_WINDOW_SECONDS', 86400),
+
     'daily_limits' => [
         'instagram' => (int) env('ACCOUNT_PROTECTION_DAILY_INSTAGRAM', 25),
         'facebook' => (int) env('ACCOUNT_PROTECTION_DAILY_FACEBOOK', 25),

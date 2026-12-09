@@ -11,6 +11,7 @@ use App\Enums\ErrorKind;
 use App\Enums\Platform;
 use App\Enums\PostFormat;
 use App\Enums\UsageCategory;
+use App\Models\ConnectedAccount;
 use App\Models\PostMedia;
 use App\Models\PostTarget;
 use App\Services\Media\ImageConversionFailed;
@@ -50,9 +51,13 @@ class InstagramConnector implements PublishConnector
         return (string) config('services.facebook.graph_version');
     }
 
-    private function baseUrl(): string
+    private function baseUrl(?ConnectedAccount $account = null): string
     {
-        return sprintf('https://graph.facebook.com/%s', $this->apiVersion());
+        $host = $account?->auth_method === 'instagram_oauth'
+            ? 'https://graph.instagram.com'
+            : 'https://graph.facebook.com';
+
+        return sprintf('%s/%s', $host, $this->apiVersion());
     }
 
     public function publish(PublishContext $context): PublishResult
@@ -92,7 +97,7 @@ class InstagramConnector implements PublishConnector
                 return $notReady;
             }
 
-            $publish = $this->http->asForm()->post($this->baseUrl().'/'.$igUserId.'/media_publish', [
+            $publish = $this->http->asForm()->post($this->baseUrl($context->account).'/'.$igUserId.'/media_publish', [
                 'creation_id' => $containerId,
                 'access_token' => $token,
             ]);
@@ -164,7 +169,7 @@ class InstagramConnector implements PublishConnector
             $body['image_url'] = $this->publicMediaUrl->for($media, Platform::Instagram);
         }
 
-        $response = $this->http->asForm()->post($this->baseUrl().'/'.$igUserId.'/media', $body);
+        $response = $this->http->asForm()->post($this->baseUrl($context->account).'/'.$igUserId.'/media', $body);
 
         $this->meter(UsageCategory::Publish, UsageOperation::MEDIA_UPLOAD, $context->account, $response);
 
@@ -183,7 +188,7 @@ class InstagramConnector implements PublishConnector
         ];
         $body[$media->isVideo() ? 'video_url' : 'image_url'] = $this->publicMediaUrl->for($media, Platform::Instagram);
 
-        $response = $this->http->asForm()->post($this->baseUrl().'/'.$igUserId.'/media', $body);
+        $response = $this->http->asForm()->post($this->baseUrl($context->account).'/'.$igUserId.'/media', $body);
         $this->meter(UsageCategory::Publish, UsageOperation::MEDIA_UPLOAD, $context->account, $response);
 
         if ($response->failed()) {
@@ -199,7 +204,7 @@ class InstagramConnector implements PublishConnector
             throw new InstagramReelNeedsVideo;
         }
 
-        $response = $this->http->asForm()->post($this->baseUrl().'/'.$igUserId.'/media', [
+        $response = $this->http->asForm()->post($this->baseUrl($context->account).'/'.$igUserId.'/media', [
             'media_type' => 'REELS',
             'video_url' => $this->publicMediaUrl->for($video, Platform::Instagram),
             'caption' => $caption,
@@ -248,7 +253,7 @@ class InstagramConnector implements PublishConnector
             $childIds[] = $childId;
         }
 
-        $response = $this->http->asForm()->post($this->baseUrl().'/'.$igUserId.'/media', [
+        $response = $this->http->asForm()->post($this->baseUrl($context->account).'/'.$igUserId.'/media', [
             'media_type' => 'CAROUSEL',
             'children' => implode(',', $childIds),
             'caption' => $caption,
@@ -273,7 +278,7 @@ class InstagramConnector implements PublishConnector
         ];
         $body[$media->isVideo() ? 'video_url' : 'image_url'] = $this->publicMediaUrl->for($media, Platform::Instagram);
 
-        $response = $this->http->asForm()->post($this->baseUrl().'/'.$igUserId.'/media', $body);
+        $response = $this->http->asForm()->post($this->baseUrl($context->account).'/'.$igUserId.'/media', $body);
 
         $this->meter(UsageCategory::Publish, UsageOperation::MEDIA_UPLOAD, $context->account, $response);
 
@@ -296,7 +301,7 @@ class InstagramConnector implements PublishConnector
      */
     private function pollContainer(PublishContext $context, string $containerId, string $token): ?PublishResult
     {
-        $response = $this->http->get($this->baseUrl().'/'.$containerId, [
+        $response = $this->http->get($this->baseUrl($context->account).'/'.$containerId, [
             'fields' => 'status_code',
             'access_token' => $token,
         ]);
@@ -337,7 +342,7 @@ class InstagramConnector implements PublishConnector
         // IG media deletion is generally unsupported via the Graph API; best-effort the
         // call and swallow a 4xx (matches how the API responds to unsupported deletes)
         // rather than failing the whole delete flow over it.
-        $response = $this->http->delete($this->baseUrl().'/'.$id, ['access_token' => $token]);
+        $response = $this->http->delete($this->baseUrl($target->account).'/'.$id, ['access_token' => $token]);
 
         $succeeded = $response->successful() || $response->status() === 404 || $response->clientError();
 

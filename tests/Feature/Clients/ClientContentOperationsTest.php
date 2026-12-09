@@ -156,3 +156,39 @@ test('post update rejects connected_account_id belonging to another client works
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['destination.ids.0', 'targets.0.connected_account_id']);
 });
+
+test('post update persists same-workspace campaign_id and exposes it in post view', function () {
+    $user = User::factory()->create();
+    $client = Workspace::factory()->for($user, 'owner')->create(['name' => 'Client A']);
+    WorkspaceMembership::create([
+        'workspace_id' => $client->id,
+        'user_id' => $user->id,
+        'role' => WorkspaceRole::Owner,
+    ]);
+    $user->forceFill(['current_workspace_id' => $client->id])->save();
+
+    $campaign = Campaign::create([
+        'workspace_id' => $client->id,
+        'name' => 'Q4 Launch',
+        'status' => 'active',
+    ]);
+
+    $post = Post::factory()->create([
+        'workspace_id' => $client->id,
+        'author_id' => $user->id,
+        'status' => PostStatus::Draft,
+    ]);
+
+    $this->actingAs($user)
+        ->putJson("/posts/{$post->id}", [
+            'campaign_id' => $campaign->id,
+            'campaign' => $campaign->name,
+            'segments' => ['Campaign launch post'],
+            'destination' => ['kind' => 'none'],
+        ])
+        ->assertOk()
+        ->assertJsonPath('post.campaign_id', $campaign->id)
+        ->assertJsonPath('post.campaign', 'Q4 Launch');
+
+    expect($post->fresh()->campaign_id)->toBe($campaign->id);
+});

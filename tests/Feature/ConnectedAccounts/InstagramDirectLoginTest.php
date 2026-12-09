@@ -5,9 +5,13 @@ declare(strict_types=1);
 use App\Enums\Platform;
 use App\Enums\WorkspaceRole;
 use App\Models\ConnectedAccount;
+use App\Models\ConnectedAccountSecret;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
+use App\Services\Metrics\Connectors\InstagramMetricsConnector;
+use App\Services\Publishing\TokenManager;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 
 test('instagram connect redirects directly to instagram.com/oauth/authorize when configured', function () {
@@ -75,4 +79,58 @@ test('instagram direct callback exchanges token and connects instagram account',
     expect($account)->not->toBeNull();
     expect($account->handle)->toBe('ebintech_ig');
     expect($account->auth_method)->toBe('instagram_oauth');
+});
+
+test('TokenManager refreshes near-expiry instagram_oauth token via graph.instagram.com', function () {
+    Http::fake([
+        'https://graph.instagram.com/refresh_access_token*' => Http::response([
+            'access_token' => 'refreshed-ig-token',
+            'token_type' => 'bearer',
+            'expires_in' => 5184000,
+        ]),
+    ]);
+
+    $account = ConnectedAccount::factory()->create([
+        'platform' => Platform::Instagram,
+        'auth_method' => 'instagram_oauth',
+        'remote_account_id' => '17841400001',
+        'token_expires_at' => Date::now()->addDays(2),
+    ]);
+
+    ConnectedAccountSecret::create([
+        'connected_account_id' => $account->id,
+        'access_token' => 'expiring-ig-token',
+    ]);
+
+    $credentials = app(TokenManager::class)->fresh($account, force: true);
+
+    expect($credentials['access_token'])->toBe('refreshed-ig-token');
+    expect($account->secret()->firstOrFail()->access_token)->toBe('refreshed-ig-token');
+
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://graph.instagram.com/refresh_access_token')
+        && $request['grant_type'] === 'ig_refresh_token'
+        && $request['access_token'] === 'expiring-ig-token');
+});
+
+test('InstagramMetricsConnector uses graph.instagram.com for instagram_oauth accounts', function () {
+    Http::fake([
+        'https://graph.instagram.com/*' => Http::response([
+            'followers_count' => 1234,
+        ]),
+    ]);
+
+    $account = ConnectedAccount::factory()->create([
+        'platform' => Platform::Instagram,
+        'auth_method' => 'instagram_oauth',
+        'remote_account_id' => '17841400001',
+    ]);
+
+    $snapshot = app(InstagramMetricsConnector::class)->fetchAccount($account, [
+        'access_token' => 'direct-ig-token',
+    ]);
+
+    expect($snapshot->followers)->toBe(1234);
+
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://graph.instagram.com/')
+        && ! str_contains($request->url(), 'graph.facebook.com'));
 });

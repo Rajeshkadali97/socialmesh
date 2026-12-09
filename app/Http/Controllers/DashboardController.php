@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\PostStatus;
+use App\Models\Campaign;
 use App\Models\Post;
 use App\Models\Workspace;
 use App\Models\WorkspaceMention;
@@ -40,6 +41,14 @@ class DashboardController extends Controller
             'onboarding' => $workspace instanceof Workspace
                 ? OnboardingPresenter::make($workspace, $user)
                 : null,
+            'campaigns' => $workspace instanceof Workspace
+                ? Campaign::query()
+                    ->where('workspace_id', $workspace->id)
+                    ->where('status', '!=', 'archived')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'status'])
+                    ->all()
+                : [],
             'savedMentions' => $user?->current_workspace_id
                 ? WorkspaceMention::withoutGlobalScopes()
                     ->where('workspace_id', $user->current_workspace_id)

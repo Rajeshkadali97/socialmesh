@@ -166,10 +166,17 @@ export type TargetView = {
     placements?: Placement[];
 };
 
+export type CampaignOption = {
+    id: string;
+    name: string;
+    status: string;
+};
+
 export type PostView = {
     id: string;
     base_text: string;
     campaign?: string | null;
+    campaign_id?: string | null;
     segments: string[];
     mentions?: MentionPlaceholder[];
     status: PostStatus;
@@ -191,4 +198,5 @@ export type ComposePageProps = {
     sets: AccountSet[];
     limits: PlatformLimits[];
     savedMentions: WorkspaceMention[];
+    campaigns?: CampaignOption[];
 };

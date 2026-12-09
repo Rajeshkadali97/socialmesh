@@ -68,6 +68,8 @@ final readonly class DraftData
         public bool $mediaIdsProvided = false,
         public ?string $campaign = null,
         public bool $campaignProvided = false,
+        public ?string $campaignId = null,
+        public bool $campaignIdProvided = false,
     ) {}
 
     /**
@@ -122,6 +124,10 @@ final readonly class DraftData
                 ? mb_substr(trim((string) $payload['campaign']), 0, 120)
                 : null,
             campaignProvided: array_key_exists('campaign', $payload),
+            campaignId: isset($payload['campaign_id']) && is_string($payload['campaign_id']) && trim($payload['campaign_id']) !== ''
+                ? trim($payload['campaign_id'])
+                : null,
+            campaignIdProvided: array_key_exists('campaign_id', $payload),
         );
     }
 

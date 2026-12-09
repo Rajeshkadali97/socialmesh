@@ -119,6 +119,7 @@ function publishTarget(array $segments = ['hello'], string $status = 'pending'):
 {
     $post = Post::factory()->create(['status' => PostStatus::Publishing]);
     $account = ConnectedAccount::factory()->create([
+        'workspace_id' => $post->workspace_id,
         'platform' => Platform::X->value,
         'token_expires_at' => now()->addHour(),
     ]);

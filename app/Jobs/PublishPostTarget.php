@@ -119,12 +119,27 @@ class PublishPostTarget implements ShouldQueue
         }
 
         $accountModel = $target->account()->first();
-        if ($accountModel !== null) {
-            $guard = $protection->canPublish($accountModel);
+        $postModel = $target->post()->firstOrFail();
+
+        if ($accountModel !== null && $postModel->workspace_id !== $accountModel->workspace_id) {
+            $target->forceFill([
+                'status' => PostTargetStatus::Failed->value,
+                'error_kind' => null,
+                'error_message' => 'Destination account does not belong to this client workspace.',
+                'next_attempt_at' => null,
+            ])->save();
+
+            $rollup->recompute($postModel);
+
+            return;
+        }
+
+        if ($accountModel !== null && $accountModel->status !== ConnectedAccountStatus::NeedsAttention) {
+            $guard = $protection->canPublish($accountModel, $target);
             if (! $guard['allowed']) {
                 if ($guard['retry_after_seconds'] !== null) {
                     $target->forceFill([
-                        'error_kind' => 'rate_limited',
+                        'error_kind' => ErrorKind::RateLimited->value,
                         'error_message' => $guard['reason'],
                         'next_attempt_at' => Date::now()->addSeconds($guard['retry_after_seconds']),
                     ])->save();
@@ -134,14 +149,18 @@ class PublishPostTarget implements ShouldQueue
                     return;
                 }
 
+                $errorKind = str_contains($guard['reason'] ?? '', 'Duplicate caption')
+                    ? ErrorKind::DuplicateContent->value
+                    : null;
+
                 $target->forceFill([
                     'status' => PostTargetStatus::Skipped->value,
-                    'error_kind' => 'account_paused',
+                    'error_kind' => $errorKind,
                     'error_message' => $guard['reason'],
                     'next_attempt_at' => null,
                 ])->save();
 
-                $rollup->recompute($target->post()->firstOrFail());
+                $rollup->recompute($postModel);
 
                 return;
             }
@@ -439,8 +458,6 @@ class PublishPostTarget implements ShouldQueue
                     );
                 }
             } catch (Throwable $e) {
-                $protection->handlePublishingException($account, $e);
-
                 return PublishResult::failure(
                     ErrorKind::ServerError,
                     'Cloud media storage check failed: '.$e->getMessage(),

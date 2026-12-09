@@ -19,6 +19,7 @@ export default function ComposePage({
     sets,
     limits,
     savedMentions,
+    campaigns,
 }: ComposePageProps & {
     client?: { id: string; name: string; logo: string | null } | null;
 }) {
@@ -54,7 +55,10 @@ export default function ComposePage({
                             {title || 'Untitled draft'}
                         </span>
                         {client && (
-                            <Badge variant="secondary" className="shrink-0 text-xs">
+                            <Badge
+                                variant="secondary"
+                                className="shrink-0 text-xs"
+                            >
                                 Client: {client.name}
                             </Badge>
                         )}
@@ -74,6 +78,7 @@ export default function ComposePage({
                         sets={sets}
                         limits={limits}
                         initialSavedMentions={savedMentions}
+                        campaigns={campaigns}
                     />
                 )}
             </div>

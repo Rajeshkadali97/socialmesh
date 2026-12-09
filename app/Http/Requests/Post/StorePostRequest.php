@@ -23,7 +23,10 @@ class StorePostRequest extends FormRequest
      */
     public function rules(): array
     {
+        $workspaceId = $this->user()?->current_workspace_id;
+
         return [
+            'campaign_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('campaigns', 'id')->where('workspace_id', $workspaceId)],
             'base_text' => ['sometimes', 'nullable', 'string'],
             'segments' => ['present', 'array'],
             'segments.*' => ['nullable', 'string'],

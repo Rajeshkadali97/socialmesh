@@ -79,10 +79,6 @@
         "Composer\\Config::disableProcessTimeout",
         "stripe listen --forward-to http://127.0.0.1:8000/stripe/webhook"
     ],
-    "mail": [
-        "Composer\\Config::disableProcessTimeout",
-        "docker rm -f shoutrrr-mail; docker compose -f docker-compose.yml -f docker-compose.dev.yml up mailpit"
-    ],
     "lint": [
         "pint --parallel"
     ],

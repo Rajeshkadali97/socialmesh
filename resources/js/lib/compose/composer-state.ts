@@ -61,6 +61,7 @@ export type ComposerState = {
     autoRepost: boolean | null;
     skipSync: boolean;
     campaign: string | null;
+    campaignId: string | null;
 };
 
 export type ComposerAction =
@@ -74,6 +75,7 @@ export type ComposerAction =
     | { type: 'setAutoRepost'; value: boolean | null }
     | { type: 'setSkipSync'; value: boolean }
     | { type: 'setCampaign'; value: string | null }
+    | { type: 'setCampaignId'; value: string | null }
     | { type: 'toggleAutoSplit'; accountId: string }
     | { type: 'setFormat'; accountId: string; format: PostFormat }
     | { type: 'disableAutoSplit'; accountIds: string[] }
@@ -165,6 +167,7 @@ export function initialComposerState(
         autoRepost: null,
         skipSync: false,
         campaign: null,
+        campaignId: null,
     };
 }
 
@@ -415,6 +418,7 @@ function hydrate(post: PostView): ComposerState {
         autoRepost: post.auto_repost ?? null,
         skipSync: post.skip_sync ?? false,
         campaign: post.campaign ?? null,
+        campaignId: post.campaign_id ?? null,
     };
 }
 
@@ -522,6 +526,22 @@ export function composerReducer(
             return {
                 ...state,
                 campaign: nextCampaign,
+                saveState: 'dirty',
+            };
+        }
+
+        case 'setCampaignId': {
+            const nextCampaignId =
+                action.value && action.value.trim() !== ''
+                    ? action.value.trim()
+                    : null;
+            if (nextCampaignId === state.campaignId) {
+                return state;
+            }
+
+            return {
+                ...state,
+                campaignId: nextCampaignId,
                 saveState: 'dirty',
             };
         }
@@ -888,6 +908,7 @@ export type PutBody = {
     auto_repost: boolean | null;
     skip_sync: boolean;
     campaign: string | null;
+    campaign_id: string | null;
     segment_breaks: string[];
     placements: Placement[];
 };
@@ -962,6 +983,7 @@ export function buildPutBody(
         auto_repost: state.autoRepost,
         skip_sync: state.skipSync,
         campaign: state.campaign,
+        campaign_id: state.campaignId,
         segment_breaks: state.segmentBreaks,
         placements: flattenPlacements(state.placements),
     };

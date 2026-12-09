@@ -45,6 +45,7 @@ class DraftService
                 'workspace_id' => $workspaceId,
                 'account_set_id' => $this->scopedAccountSetId($workspaceId, $destination),
                 'campaign' => $data?->campaign,
+                'campaign_id' => $data?->campaignId,
                 'author_id' => $author->id,
                 'segments' => $segments,
                 'base_text' => implode("\n", $segments),
@@ -380,6 +381,9 @@ class DraftService
             }
             if ($data->campaignProvided) {
                 $attributes['campaign'] = $data->campaign;
+            }
+            if ($data->campaignIdProvided) {
+                $attributes['campaign_id'] = $data->campaignId;
             }
 
             $post->forceFill($attributes)->save();

@@ -100,3 +100,60 @@ test('auto-pauses account and marks needs_attention on hard block exception', fu
     $result = app(AccountProtectionGuard::class)->canPublish($account->fresh());
     expect($result['allowed'])->toBeFalse();
 });
+
+test('blocks duplicate caption burst within configured window and allows distinct caption', function () {
+    config()->set('protection.min_cooldown_seconds', 0);
+    config()->set('protection.duplicate_caption_window_seconds', 86400);
+
+    $account = ConnectedAccount::factory()->create([
+        'platform' => Platform::Instagram,
+        'status' => ConnectedAccountStatus::Active,
+    ]);
+
+    $priorPost = Post::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'base_text' => 'Launching today! #promo',
+    ]);
+    PostTarget::factory()->create([
+        'post_id' => $priorPost->id,
+        'connected_account_id' => $account->id,
+        'platform' => Platform::Instagram,
+        'sections' => ['Launching today! #promo'],
+        'status' => PostTargetStatus::Published,
+        'updated_at' => Date::now()->subHour(),
+    ]);
+
+    $duplicatePost = Post::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'base_text' => '  launching today! #promo  ',
+    ]);
+    $duplicateTarget = PostTarget::factory()->create([
+        'post_id' => $duplicatePost->id,
+        'connected_account_id' => $account->id,
+        'platform' => Platform::Instagram,
+        'sections' => ['  launching today! #promo  '],
+        'status' => PostTargetStatus::Pending,
+    ]);
+
+    $blocked = app(AccountProtectionGuard::class)->canPublish($account, $duplicateTarget);
+
+    expect($blocked['allowed'])->toBeFalse();
+    expect($blocked['retry_after_seconds'])->toBeNull();
+    expect($blocked['reason'])->toContain('Duplicate caption blocked');
+
+    $distinctPost = Post::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'base_text' => 'Behind the scenes studio tour',
+    ]);
+    $distinctTarget = PostTarget::factory()->create([
+        'post_id' => $distinctPost->id,
+        'connected_account_id' => $account->id,
+        'platform' => Platform::Instagram,
+        'sections' => ['Behind the scenes studio tour'],
+        'status' => PostTargetStatus::Pending,
+    ]);
+
+    $allowed = app(AccountProtectionGuard::class)->canPublish($account, $distinctTarget);
+
+    expect($allowed['allowed'])->toBeTrue();
+});

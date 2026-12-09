@@ -19,3 +19,9 @@ if [ "${DB_CONNECTION}" = "sqlite" ]; then
         echo "[init] created SQLite database at ${DB_FILE}"
     fi
 fi
+
+# Ensure Passport RSA keys exist when using a fresh storage volume.
+if [ ! -f storage/oauth-private.key ] || [ ! -f storage/oauth-public.key ]; then
+    php artisan passport:keys --no-interaction || true
+    echo "[init] generated Passport OAuth keys"
+fi

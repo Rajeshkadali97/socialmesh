@@ -46,9 +46,13 @@ class InstagramEngagementConnector implements EngagementConnector
         return (string) config('services.facebook.graph_version');
     }
 
-    private function baseUrl(): string
+    private function baseUrl(?ConnectedAccount $account = null): string
     {
-        return sprintf('https://graph.facebook.com/%s', $this->apiVersion());
+        $host = $account?->auth_method === 'instagram_oauth'
+            ? 'https://graph.instagram.com'
+            : 'https://graph.facebook.com';
+
+        return sprintf('%s/%s', $host, $this->apiVersion());
     }
 
     public function fetchReplies(ConnectedAccount $account, PostTarget $target, array $credentials, ?CarbonImmutable $since): ReplyFetchResult
@@ -65,7 +69,7 @@ class InstagramEngagementConnector implements EngagementConnector
         ];
 
         try {
-            $response = $this->http->get($this->baseUrl().'/'.$mediaId.'/comments', $query);
+            $response = $this->http->get($this->baseUrl($account).'/'.$mediaId.'/comments', $query);
         } catch (ConnectionException $e) {
             return ReplyFetchResult::failed($e->getMessage());
         }
@@ -115,7 +119,7 @@ class InstagramEngagementConnector implements EngagementConnector
         try {
             $response = $this->http
                 ->asForm()
-                ->post($this->baseUrl().'/'.$parent->remote_reply_id.'/replies', [
+                ->post($this->baseUrl($account).'/'.$parent->remote_reply_id.'/replies', [
                     'message' => $text,
                     'access_token' => (string) ($credentials['access_token'] ?? ''),
                 ]);
@@ -142,7 +146,7 @@ class InstagramEngagementConnector implements EngagementConnector
         try {
             $response = $this->http
                 ->asForm()
-                ->post($this->baseUrl().'/'.$account->remote_account_id.'/likes', [
+                ->post($this->baseUrl($account).'/'.$account->remote_account_id.'/likes', [
                     'comment_id' => $reply->remote_reply_id,
                     'access_token' => (string) ($credentials['access_token'] ?? ''),
                 ]);
@@ -158,7 +162,7 @@ class InstagramEngagementConnector implements EngagementConnector
     public function unlikeReply(ConnectedAccount $account, PostTargetReply $reply, ?string $likeRemoteId, array $credentials): ReplyActionResult
     {
         try {
-            $response = $this->http->delete($this->baseUrl().'/'.$account->remote_account_id.'/likes', [
+            $response = $this->http->delete($this->baseUrl($account).'/'.$account->remote_account_id.'/likes', [
                 'comment_id' => $reply->remote_reply_id,
                 'access_token' => (string) ($credentials['access_token'] ?? ''),
             ]);
@@ -174,7 +178,7 @@ class InstagramEngagementConnector implements EngagementConnector
     public function deleteReply(ConnectedAccount $account, PostTargetReply $reply, array $credentials): ReplyActionResult
     {
         try {
-            $response = $this->http->delete($this->baseUrl().'/'.$reply->remote_reply_id, [
+            $response = $this->http->delete($this->baseUrl($account).'/'.$reply->remote_reply_id, [
                 'access_token' => (string) ($credentials['access_token'] ?? ''),
             ]);
         } catch (ConnectionException $e) {

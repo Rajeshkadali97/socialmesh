@@ -31,6 +31,7 @@ final class PostView
             'id' => $post->id,
             'base_text' => $post->base_text,
             'campaign' => $post->campaign,
+            'campaign_id' => $post->campaign_id,
             'segments' => $post->segments,
             'mentions' => $post->mentions ?? [],
             'status' => $post->status->value,

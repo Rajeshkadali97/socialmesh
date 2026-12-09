@@ -22,9 +22,13 @@ class InstagramMetricsConnector implements MetricsConnector
 
     public function __construct(private readonly HttpFactory $http) {}
 
-    private function baseUrl(): string
+    private function baseUrl(?ConnectedAccount $account = null): string
     {
-        return sprintf('https://graph.facebook.com/%s', config('services.facebook.graph_version'));
+        $host = $account?->auth_method === 'instagram_oauth'
+            ? 'https://graph.instagram.com'
+            : 'https://graph.facebook.com';
+
+        return sprintf('%s/%s', $host, config('services.facebook.graph_version'));
     }
 
     public function fetchPost(ConnectedAccount $account, PostTarget $target, array $credentials): PostMetricsResult
@@ -42,7 +46,7 @@ class InstagramMetricsConnector implements MetricsConnector
                 ->timeout(10)
                 ->connectTimeout(5)
                 ->acceptJson()
-                ->get($this->baseUrl().'/'.$mediaId.'/insights', [
+                ->get($this->baseUrl($account).'/'.$mediaId.'/insights', [
                     'metric' => 'likes,comments,saved,shares,reach,views',
                     'access_token' => $token,
                 ]);
@@ -96,7 +100,7 @@ class InstagramMetricsConnector implements MetricsConnector
                 ->timeout(10)
                 ->connectTimeout(5)
                 ->acceptJson()
-                ->get($this->baseUrl().'/'.$account->remote_account_id, [
+                ->get($this->baseUrl($account).'/'.$account->remote_account_id, [
                     'fields' => 'followers_count,media_count',
                     'access_token' => (string) ($credentials['access_token'] ?? ''),
                 ]);

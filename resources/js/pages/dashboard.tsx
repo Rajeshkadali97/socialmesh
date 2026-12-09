@@ -26,12 +26,13 @@ import { shouldShowDashboardNoAccountsNotice } from '@/lib/dashboard/accounts';
 import { dashboard } from '@/routes';
 import { index as accountsRoute } from '@/routes/accounts';
 import type { OnboardingData } from '@/types';
-import type { WorkspaceMention } from '@/types/compose';
+import type { CampaignOption, WorkspaceMention } from '@/types/compose';
 
 type Props = {
     posts?: PostRowData[];
     onboarding: OnboardingData | null;
     savedMentions: WorkspaceMention[];
+    campaigns?: CampaignOption[];
     weekStats: WeekStatsData | null;
 };
 
@@ -77,6 +78,7 @@ export default function Dashboard({
     posts,
     onboarding,
     savedMentions,
+    campaigns,
     weekStats,
 }: Props) {
     const page = usePage();
@@ -158,6 +160,7 @@ export default function Dashboard({
                             initialScheduleAt={initialScheduleAt}
                             initialDestination={initialDestination}
                             initialSavedMentions={savedMentions}
+                            campaigns={campaigns}
                             autoFocusEditor
                             onSaved={refreshRecentPosts}
                         />

@@ -26,6 +26,7 @@ function makePendingTarget(string $platform, ?Post $post = null): PostTarget
 {
     $post ??= Post::factory()->create(['status' => PostStatus::Publishing]);
     $account = ConnectedAccount::factory()->create([
+        'workspace_id' => $post->workspace_id,
         'platform' => $platform,
         'token_expires_at' => now()->addHour(),
     ]);

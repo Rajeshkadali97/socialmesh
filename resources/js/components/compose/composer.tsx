@@ -53,6 +53,7 @@ import {
     BASE_TAB,
     type Account,
     type AccountSet,
+    type CampaignOption,
     type Destination,
     type MediaView,
     type MentionPlaceholder,
@@ -138,11 +139,13 @@ type ComposerProps = {
     /** Focus the editor as soon as it mounts. */
     autoFocusEditor?: boolean;
     initialSavedMentions?: WorkspaceMention[];
+    campaigns?: CampaignOption[];
     /** Fired after each successful autosave (create or update). */
     onSaved?: () => void;
 };
 
 const EMPTY_SAVED_MENTIONS: WorkspaceMention[] = [];
+const EMPTY_CAMPAIGNS: CampaignOption[] = [];
 
 function accountIdsFor(
     state: ComposerState,
@@ -184,6 +187,7 @@ export default function Composer({
     initialDestination = null,
     autoFocusEditor = false,
     initialSavedMentions = EMPTY_SAVED_MENTIONS,
+    campaigns = EMPTY_CAMPAIGNS,
     onSaved,
 }: ComposerProps) {
     const schedulingTz = useSchedulingTimezone();
@@ -1121,24 +1125,55 @@ export default function Composer({
                             }
                         />
                         {!readOnly ? (
-                            <input
-                                type="text"
-                                aria-label="Campaign"
-                                placeholder="Campaign…"
-                                maxLength={120}
-                                value={state.campaign ?? ''}
-                                onChange={(e) =>
-                                    dispatch({
-                                        type: 'setCampaign',
-                                        value: e.target.value,
-                                    })
-                                }
-                                onBlur={() => void flush()}
-                                className="hidden h-7 w-28 rounded-md border border-border/80 bg-background px-2 text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary/40 focus:outline-none sm:inline-block"
-                            />
-                        ) : state.campaign ? (
+                            campaigns.length > 0 ? (
+                                <select
+                                    aria-label="Campaign"
+                                    value={state.campaignId ?? ''}
+                                    onChange={(e) => {
+                                        const nextId = e.target.value || null;
+                                        const matched = campaigns.find(
+                                            (c) => c.id === nextId,
+                                        );
+                                        dispatch({
+                                            type: 'setCampaignId',
+                                            value: nextId,
+                                        });
+                                        dispatch({
+                                            type: 'setCampaign',
+                                            value: matched?.name ?? null,
+                                        });
+                                    }}
+                                    className="hidden h-7 max-w-36 rounded-md border border-border/80 bg-background px-2 text-[12px] text-foreground focus:border-primary/40 focus:outline-none sm:inline-block"
+                                >
+                                    <option value="">No campaign</option>
+                                    {campaigns.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <input
+                                    type="text"
+                                    aria-label="Campaign"
+                                    placeholder="Campaign…"
+                                    maxLength={120}
+                                    value={state.campaign ?? ''}
+                                    onChange={(e) =>
+                                        dispatch({
+                                            type: 'setCampaign',
+                                            value: e.target.value,
+                                        })
+                                    }
+                                    onBlur={() => void flush()}
+                                    className="hidden h-7 w-28 rounded-md border border-border/80 bg-background px-2 text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary/40 focus:outline-none sm:inline-block"
+                                />
+                            )
+                        ) : state.campaignId || state.campaign ? (
                             <span className="hidden rounded-md border border-border/70 bg-muted/60 px-2 py-0.5 text-[11.5px] font-medium text-muted-foreground sm:inline-block">
-                                {state.campaign}
+                                {campaigns.find(
+                                    (c) => c.id === state.campaignId,
+                                )?.name ?? state.campaign}
                             </span>
                         ) : null}
                         {!readOnly && (

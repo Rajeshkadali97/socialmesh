@@ -74,6 +74,7 @@ export function useAutosave({
             destination: state.destination,
             auto_repost: state.autoRepost,
             campaign: state.campaign,
+            campaign_id: state.campaignId,
             // Persist the thread structure and per-segment placements on the
             // very first save too, so a reload before the next autosave PUT
             // sees a consistent post (stale break ids would otherwise degrade
@@ -262,6 +263,7 @@ export function useAutosave({
         state.media,
         state.autoRepost,
         state.campaign,
+        state.campaignId,
         state.placements,
         state.placementsByAccount,
         state.segmentBreaks,

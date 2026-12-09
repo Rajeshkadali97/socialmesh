@@ -143,6 +143,77 @@ class ClientController extends Controller
         ]);
     }
 
+    public function edit(Request $request, Workspace $workspace): Response
+    {
+        abort_unless(
+            WorkspaceMembership::query()
+                ->where('user_id', $request->user()->id)
+                ->where('workspace_id', $workspace->id)
+                ->exists(),
+            403
+        );
+
+        $workspace->load('clientProfile');
+
+        return Inertia::render('clients/edit', [
+            'client' => [
+                'id' => $workspace->id,
+                'name' => $workspace->name,
+                'timezone' => $workspace->timezone,
+                'profile' => $workspace->clientProfile,
+            ],
+        ]);
+    }
+
+    public function update(StoreClientRequest $request, Workspace $workspace): RedirectResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            WorkspaceMembership::query()
+                ->where('user_id', $user->id)
+                ->where('workspace_id', $workspace->id)
+                ->exists(),
+            403
+        );
+
+        $data = $request->validated();
+
+        DB::transaction(function () use ($workspace, $user, $data): void {
+            $workspace->forceFill([
+                'name' => $data['name'],
+                'timezone' => $data['timezone'] ?? $workspace->timezone ?? 'UTC',
+            ])->save();
+
+            $workspace->clientProfile()->updateOrCreate(
+                ['workspace_id' => $workspace->id],
+                [
+                    'industry' => $data['industry'] ?? null,
+                    'website' => $data['website'] ?? null,
+                    'logo_url' => $data['logo_url'] ?? null,
+                    'description' => $data['description'] ?? null,
+                    'location' => $data['location'] ?? null,
+                    'primary_contact_name' => $data['primary_contact_name'] ?? null,
+                    'primary_contact_email' => $data['primary_contact_email'] ?? null,
+                    'primary_contact_phone' => $data['primary_contact_phone'] ?? null,
+                    'account_manager_id' => $data['account_manager_id'] ?? $user->id,
+                    'brand_tone' => $data['brand_tone'] ?? null,
+                    'target_audience' => $data['target_audience'] ?? null,
+                    'brand_colors' => $data['brand_colors'] ?? null,
+                    'content_guidelines' => $data['content_guidelines'] ?? null,
+                    'restricted_topics' => $data['restricted_topics'] ?? null,
+                    'status' => $data['status'] ?? $workspace->clientProfile?->status ?? 'active',
+                    'started_at' => $data['started_at'] ?? null,
+                    'services' => $data['services'] ?? null,
+                    'internal_notes' => $data['internal_notes'] ?? null,
+                ]
+            );
+        });
+
+        return redirect()->route('clients.show', $workspace)
+            ->with('success', "Client \"{$workspace->name}\" updated.");
+    }
+
     public function assignAccount(Request $request, Workspace $workspace): RedirectResponse
     {
         $user = $request->user();

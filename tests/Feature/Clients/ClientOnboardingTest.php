@@ -56,3 +56,46 @@ test('campaigns belong to a client workspace and posts can optionally link to a 
     expect($post->campaignRecord->id)->toBe($campaign->id);
     expect($client->campaigns)->toHaveCount(1);
 });
+
+test('agency owner can edit and update an existing client profile and workspace details', function () {
+    $user = User::factory()->create();
+    $client = Workspace::factory()->for($user, 'owner')->create([
+        'name' => 'Old Name',
+        'timezone' => 'UTC',
+    ]);
+    WorkspaceMembership::create([
+        'workspace_id' => $client->id,
+        'user_id' => $user->id,
+        'role' => WorkspaceRole::Owner,
+    ]);
+    ClientProfile::create([
+        'workspace_id' => $client->id,
+        'industry' => 'Retail',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($user)
+        ->get("/clients/{$client->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('clients/edit')
+            ->where('client.id', $client->id)
+            ->where('client.name', 'Old Name')
+        );
+
+    $this->actingAs($user)
+        ->put("/clients/{$client->id}", [
+            'name' => 'Updated Studio',
+            'timezone' => 'Asia/Kolkata',
+            'industry' => 'Creative Agency',
+            'brand_tone' => 'Crisp and bold',
+            'status' => 'paused',
+        ])
+        ->assertRedirect("/clients/{$client->id}");
+
+    expect($client->fresh()->name)->toBe('Updated Studio');
+    expect($client->fresh()->timezone)->toBe('Asia/Kolkata');
+    expect($client->fresh()->clientProfile->industry)->toBe('Creative Agency');
+    expect($client->fresh()->clientProfile->brand_tone)->toBe('Crisp and bold');
+    expect($client->fresh()->clientProfile->status)->toBe('paused');
+});

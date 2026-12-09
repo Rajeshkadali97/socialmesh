@@ -48,6 +48,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('clients/create', [ClientController::class, 'create'])->name('clients.create');
     Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
     Route::get('clients/{workspace}', [ClientController::class, 'show'])->name('clients.show');
+    Route::get('clients/{workspace}/edit', [ClientController::class, 'edit'])->name('clients.edit');
+    Route::put('clients/{workspace}', [ClientController::class, 'update'])->name('clients.update');
     Route::post('clients/{workspace}/accounts/assign', [ClientController::class, 'assignAccount'])->name('clients.accounts.assign');
     Route::post('clients/{workspace}/archive', [ClientController::class, 'archive'])->name('clients.archive');
     Route::post('workspace-mentions', [WorkspaceMentionController::class, 'store'])->name('workspace-mentions.store');

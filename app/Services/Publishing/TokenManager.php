@@ -91,6 +91,10 @@ class TokenManager
             return $this->threadsCredentials($account, $secret, $force);
         }
 
+        if ($account->platform === Platform::Instagram && $account->auth_method === 'instagram_oauth') {
+            return $this->instagramDirectCredentials($account, $secret, $force);
+        }
+
         // Facebook/Instagram authenticate with a Page access token minted from a
         // long-lived user token, which does not expire (stored with a null
         // `token_expires_at`). They have no OAuth refresh token, so they must not
@@ -193,6 +197,58 @@ class TokenManager
                 }
 
                 return $this->refreshThreads($freshAccount, $freshSecret);
+            });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function instagramDirectCredentials(ConnectedAccount $account, ConnectedAccountSecret $secret, bool $force): array
+    {
+        if (! $force && ! $this->needsRefresh($account)) {
+            return ['access_token' => $secret->access_token];
+        }
+
+        return Cache::lock("connected-account-token-refresh:{$account->id}", self::REFRESH_LOCK_SECONDS)
+            ->block(10, function () use ($account, $force): array {
+                $freshAccount = $account->newQueryWithoutScopes()->findOrFail($account->id);
+                $freshSecret = $this->secretFor($freshAccount);
+
+                if (! $force && ! $this->needsRefresh($freshAccount)) {
+                    return ['access_token' => $freshSecret->access_token];
+                }
+
+                try {
+                    $response = $this->http->timeout(20)->get('https://graph.instagram.com/refresh_access_token', [
+                        'grant_type' => 'ig_refresh_token',
+                        'access_token' => (string) $freshSecret->access_token,
+                    ])->throw()->json();
+                } catch (Throwable $exception) {
+                    $freshAccount->forceFill([
+                        'status' => ConnectedAccountStatus::NeedsAttention->value,
+                        'refresh_failed_at' => Date::now(),
+                        'refresh_failure_reason' => $exception->getMessage(),
+                    ])->save();
+
+                    throw $exception;
+                }
+
+                $newToken = (string) ($response['access_token'] ?? '');
+                if ($newToken === '') {
+                    throw new TransientTokenRefreshException('Instagram direct token refresh returned empty token.');
+                }
+
+                $expiresIn = (int) ($response['expires_in'] ?? 5_184_000);
+                $freshSecret->forceFill(['access_token' => $newToken])->save();
+                $freshAccount->forceFill([
+                    'token_expires_at' => Date::now()->addSeconds($expiresIn),
+                    'last_refreshed_at' => Date::now(),
+                    'status' => ConnectedAccountStatus::Active->value,
+                    'refresh_failed_at' => null,
+                    'refresh_failure_reason' => null,
+                ])->save();
+
+                return ['access_token' => $newToken];
             });
     }
 
