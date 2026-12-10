@@ -6,6 +6,7 @@ use App\Models\ConnectedAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Socialite\Facades\Socialite;
@@ -320,4 +321,31 @@ test('store is forbidden for a workspace member', function () {
             ['assetKey' => 'PAGE1', 'platform' => 'facebook'],
         ],
     ])->assertForbidden();
+});
+
+test('callback recovers stashed assets from cache when a concurrent hit has stale session', function () {
+    [$user] = metaOwnerActingIn();
+
+    Cache::put('meta-oauth-stashed:'.hash('sha256', 'race-code'), [
+        'userId' => $user->id,
+        'assets' => [
+            'PAGE1' => [
+                'pageId' => 'PAGE1',
+                'pageName' => 'Ebin Tech Page',
+                'pageAccessToken' => 'PGT1',
+                'igUserId' => 'IG1',
+                'igUsername' => 'ebintech',
+                'igAvatarUrl' => null,
+            ],
+        ],
+        'userTokenExpiresAt' => null,
+    ], now()->addMinutes(5));
+
+    test()->get(route('accounts.meta.callback', ['code' => 'race-code']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('accounts/connect-meta', false)
+            ->has('assets', 1)
+            ->where('assets.0.pageId', 'PAGE1')
+        )
+        ->assertSessionMissing('error');
 });

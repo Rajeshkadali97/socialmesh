@@ -14,6 +14,7 @@ use App\Support\InstanceSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -109,13 +110,17 @@ class MetaConnectionController extends Controller
         }
 
         $code = (string) $request->query('code');
-        $lock = Cache::lock('meta-oauth-code:'.hash('sha256', $code), 30);
+        $codeHash = hash('sha256', $code);
+        $cacheKey = 'meta-oauth-stashed:'.$codeHash;
+        $lock = Cache::lock('meta-oauth-code:'.$codeHash, 30);
 
         try {
             $lock->block(15);
 
-            // Another concurrent callback may have finished while we waited.
-            if ($this->hasStashedAssets($request)) {
+            // Another concurrent callback may have finished while we waited; read
+            // the cache fallback too because StartSession snapshots the session
+            // at request entry and misses concurrent writes made under the lock.
+            if ($this->restoreStashedAssets($request, $cacheKey)) {
                 return $this->renderAssetPicker($request);
             }
 
@@ -125,7 +130,7 @@ class MetaConnectionController extends Controller
             $assets = $this->enumerator->listPages($longLived['token']);
         } catch (Throwable $exception) {
             // Code already redeemed by the winning parallel request that stashed assets.
-            if ($this->isAuthorizationCodeUsed($exception) && $this->hasStashedAssets($request)) {
+            if ($this->isAuthorizationCodeUsed($exception) && $this->restoreStashedAssets($request, $cacheKey)) {
                 return $this->renderAssetPicker($request);
             }
 
@@ -159,10 +164,17 @@ class MetaConnectionController extends Controller
             ];
         }
 
-        $request->session()->put(self::SESSION_KEY, [
+        $stashPayload = [
             'assets' => $stashedAssets,
             'userTokenExpiresAt' => $longLived['expiresAt']?->toIso8601String(),
-        ]);
+        ];
+
+        Cache::put($cacheKey, [
+            ...$stashPayload,
+            'userId' => $request->user()->id,
+        ], Date::now()->addMinutes(5));
+
+        $request->session()->put(self::SESSION_KEY, $stashPayload);
         $request->session()->save();
 
         return $this->renderAssetPicker($request);
@@ -363,6 +375,31 @@ class MetaConnectionController extends Controller
         $stash = $request->session()->get(self::SESSION_KEY);
 
         return is_array($stash) && is_array($stash['assets'] ?? null) && $stash['assets'] !== [];
+    }
+
+    private function restoreStashedAssets(Request $request, string $cacheKey): bool
+    {
+        if ($this->hasStashedAssets($request)) {
+            return true;
+        }
+
+        $cached = Cache::get($cacheKey);
+        if (! is_array($cached) || ($cached['userId'] ?? null) !== $request->user()?->id) {
+            return false;
+        }
+
+        $assets = $cached['assets'] ?? null;
+        if (! is_array($assets) || $assets === []) {
+            return false;
+        }
+
+        $request->session()->put(self::SESSION_KEY, [
+            'assets' => $assets,
+            'userTokenExpiresAt' => $cached['userTokenExpiresAt'] ?? null,
+        ]);
+        $request->session()->save();
+
+        return true;
     }
 
     private function renderAssetPicker(Request $request): InertiaResponse
