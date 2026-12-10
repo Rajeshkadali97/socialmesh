@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import ConnectedAccountController from '@/actions/App/Http/Controllers/ConnectedAccounts/ConnectedAccountController';
@@ -86,9 +86,33 @@ export default function ConnectMeta({ assets }: Props) {
                         <EmptyTitle>No Pages found</EmptyTitle>
                         <EmptyDescription>
                             We couldn't find any Facebook Pages on your account.
-                            Create a Page on Facebook, then reconnect.
+                            If you connected previously, click Re-select Pages
+                            on Facebook and grant access to your Pages.
                         </EmptyDescription>
                     </EmptyHeader>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                        <Button
+                            nativeButton={false}
+                            variant="outline"
+                            render={<Link href="/accounts" />}
+                        >
+                            Back to accounts
+                        </Button>
+                        <Button
+                            nativeButton={false}
+                            render={
+                                <a
+                                    href={MetaConnectionController.redirect.url(
+                                        {
+                                            query: { reselect: 1 },
+                                        },
+                                    )}
+                                />
+                            }
+                        >
+                            Re-select Pages on Facebook
+                        </Button>
+                    </div>
                 </Empty>
             ) : (
                 <div className="flex flex-col gap-4">

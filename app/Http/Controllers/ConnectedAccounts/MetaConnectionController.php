@@ -62,11 +62,16 @@ class MetaConnectionController extends Controller
         // `email`, which Facebook Login now rejects as invalid for this app
         // type. We only want Page/IG Graph permissions from Platform::scopes().
         // stateless(): see class docblock — auth + selection POST is our CSRF gate.
-        return $this->driver()
+        $driver = $this->driver()
             ->stateless()
             ->setScopes($this->scopes())
-            ->redirectUrl(route('accounts.meta.callback'))
-            ->redirect();
+            ->redirectUrl(route('accounts.meta.callback'));
+
+        if ($request->boolean('reselect') && method_exists($driver, 'reRequest')) {
+            $driver->reRequest();
+        }
+
+        return $driver->redirect();
     }
 
     /**
@@ -374,7 +379,7 @@ class MetaConnectionController extends Controller
     {
         $stash = $request->session()->get(self::SESSION_KEY);
 
-        return is_array($stash) && is_array($stash['assets'] ?? null) && $stash['assets'] !== [];
+        return is_array($stash) && is_array($stash['assets'] ?? null);
     }
 
     private function restoreStashedAssets(Request $request, string $cacheKey): bool
@@ -389,7 +394,7 @@ class MetaConnectionController extends Controller
         }
 
         $assets = $cached['assets'] ?? null;
-        if (! is_array($assets) || $assets === []) {
+        if (! is_array($assets)) {
             return false;
         }
 

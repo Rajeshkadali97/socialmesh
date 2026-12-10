@@ -146,6 +146,14 @@ class ConnectedAccountController extends Controller
                     ->with('error', "{$account->platform->label()} is not configured for reconnection.");
             }
 
+            // Direct Instagram Login accounts reconnect via Instagram OAuth when configured.
+            if ($account->platform === Platform::Instagram
+                && $account->auth_method === 'instagram_oauth'
+                && filled(config('services.instagram.client_id'))
+                && filled(config('services.instagram.client_secret'))) {
+                return redirect()->route('accounts.instagram.redirect');
+            }
+
             // Facebook/Instagram reconnect by re-running the shared Meta
             // Login + Page-selection flow, not the generic per-platform route.
             if ($account->platform->usesMetaConnectionFlow()) {

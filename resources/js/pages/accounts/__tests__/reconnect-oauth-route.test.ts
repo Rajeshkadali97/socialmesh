@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import BlueskyOAuthController from '@/actions/App/Http/Controllers/ConnectedAccounts/BlueskyOAuthController';
+import MetaConnectionController from '@/actions/App/Http/Controllers/ConnectedAccounts/MetaConnectionController';
 import OAuthConnectionController from '@/actions/App/Http/Controllers/ConnectedAccounts/OAuthConnectionController';
 import type { Account } from '@/components/accounts/types';
 import { reconnectOAuthUrl } from '@/pages/accounts/index';
@@ -69,5 +70,24 @@ describe('reconnectOAuthUrl', () => {
         expect(reconnectOAuthUrl(account({ platform: 'x' }))).toBe(
             OAuthConnectionController.redirect.url({ platform: 'x' }),
         );
+    });
+
+    it('routes Facebook and Meta-OAuth Instagram accounts through MetaConnectionController', () => {
+        expect(reconnectOAuthUrl(account({ platform: 'facebook' }))).toBe(
+            MetaConnectionController.redirect.url(),
+        );
+        expect(
+            reconnectOAuthUrl(
+                account({ platform: 'instagram', auth_method: 'oauth' }),
+            ),
+        ).toBe(MetaConnectionController.redirect.url());
+        expect(
+            reconnectOAuthUrl(
+                account({
+                    platform: 'instagram',
+                    auth_method: 'instagram_oauth',
+                }),
+            ),
+        ).toBe('/accounts/connect/instagram');
     });
 });

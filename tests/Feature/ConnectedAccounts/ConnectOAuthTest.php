@@ -42,15 +42,14 @@ test('redirect 404s for an unknown or app-password platform', function () {
     test()->get('/accounts/connect/myspace')->assertNotFound();
 });
 
-test('redirect 404s for instagram on the generic route even though it is launched', function () {
-    // Instagram is launched, but it shares a single Facebook Login + Page
-    // selection flow with Facebook via MetaConnectionController. The
-    // generic single-step per-platform route must never handle it.
+test('redirect falls back to Meta flow for instagram when direct Instagram Login is not configured', function () {
     config()->set('services.facebook.client_id', 'cid');
     config()->set('services.facebook.client_secret', 'secret');
+    config()->set('services.instagram.client_id', null);
+    config()->set('services.instagram.client_secret', null);
     ownerActingIn();
 
-    test()->get('/accounts/connect/instagram')->assertNotFound();
+    test()->get('/accounts/connect/instagram')->assertRedirect(route('accounts.meta.redirect'));
 });
 
 test('redirect 404s for facebook on the generic route even though it is launched', function () {

@@ -349,3 +349,20 @@ test('callback recovers stashed assets from cache when a concurrent hit has stal
         )
         ->assertSessionMissing('error');
 });
+
+test('callback recovers empty cached assets array on concurrent hit instead of re-redeeming used code', function () {
+    [$user] = metaOwnerActingIn();
+
+    Cache::put('meta-oauth-stashed:'.hash('sha256', 'empty-race-code'), [
+        'userId' => $user->id,
+        'assets' => [],
+        'userTokenExpiresAt' => null,
+    ], now()->addMinutes(5));
+
+    test()->get(route('accounts.meta.callback', ['code' => 'empty-race-code']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('accounts/connect-meta', false)
+            ->has('assets', 0)
+        )
+        ->assertSessionMissing('error');
+});
